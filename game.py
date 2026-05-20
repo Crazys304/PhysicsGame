@@ -14,31 +14,30 @@ font = pygame.font.SysFont("monospace", 20)
 
 # --- Parameters ---
 
-MATERIALS = {
-    "tennis":     {"e": 0.75, "color": (154, 205, 50),  "mass": "0.058", "radius": 0.033},
-    "basketball": {"e": 0.85, "color": (220, 100, 30),  "mass": "0.620", "radius": 0.12},
+ball_type = {
+    "tennis":     {"e": 0.60, "color": (154, 205, 50),  "mass": "0.058", "radius": 0.033},
+    "basketball": {"e": 0.75, "color": (220, 100, 30),  "mass": "0.620", "radius": 0.12},
     "floorball":  {"e": 0.62, "color": (240, 240, 240), "mass": "0.023", "radius": 0.036},
     "football":   {"e": 0.70, "color": (50, 50, 50),    "mass": "0.430", "radius": 0.11},
     "pingpong":   {"e": 0.89, "color": (220, 50, 50),   "mass": "0.0027","radius": 0.02},
 }
 
-mat_names = list(MATERIALS.keys())
+mat_names = list(ball_type.keys())
 
 params = {
     "height": "5",
     "speed": "0",
-    "mass": "1", # kg
-    "material": 0,  # index into MATERIALS
+    "mass": "0.058", # kg
+    "material": 0,  # index into type
 }
 
 current_mat = mat_names[params["material"]]
 ball_y = float(params["height"])
 ball_v = float(params["speed"])
-ball_radius = int(MATERIALS[current_mat]["radius"] * 50 * 3)
+ball_radius = int(ball_type[current_mat]["radius"] * 50 * 3)
 ground_y = h - 80
 ball_x = w // 2
 bounce_count = 0
-fall_time = 0.0
 total_time = 0.0
 stopped = False
 snapshot = None
@@ -51,30 +50,30 @@ fields = {
     "mass": pygame.Rect(600, ground_y + 15, 80, 28),
 }
 
-reset_btn = pygame.Rect(650, ground_y + 15, 100, 28)
-start_btn = pygame.Rect(540, ground_y + 15, 100, 28)
+reset_btn = pygame.Rect(w - 150, ground_y + 15, 100, 28)
+start_btn = pygame.Rect(w - 260, ground_y + 15, 100, 28)
 
-MEDIUMS = {
+resistance = {
     "air": 1.225,   # density kg/m³
     "thick air": 3,
     "water":    1000.0,
 }
 
-medium_enabled = False
-current_medium = "air"
+resist_enabled = False
+current_resist = "air"
 Cd = 0.47        # drag coefficient for a sphere
 
-medium_check = pygame.Rect(50, ground_y + 55, 18, 18)  # second row
-medium_btn_l = pygame.Rect(200, ground_y + 52, 25, 24)
-medium_btn_r = pygame.Rect(320, ground_y + 52, 25, 24)
+resist_check = pygame.Rect(50, ground_y + 55, 18, 18)  # second row
+resist_btn_l = pygame.Rect(200, ground_y + 52, 25, 24)
+resist_btn_r = pygame.Rect(320, ground_y + 52, 25, 24)
 
-PLANETS = {
+planets = {
     "earth": 9.8,
     "moon":  1.62,
     "mars":  3.73,
     "sun":   274.0,
 }
-planet_names = list(PLANETS.keys())
+planet_names = list(planets.keys())
 current_planet = "earth"
 
 planet_btn_l = pygame.Rect(700, ground_y + 52, 25, 24)
@@ -86,13 +85,11 @@ def reset():
     bounce_count = 0
     total_time = 0.0
     stopped = False
-    params["mass"] = MATERIALS[mat_names[params["material"]]]["mass"]
-    height = float(params["height"]) if params["height"] else 5
+    #params["mass"] = ball_type[mat_names[params["material"]]]["mass"]
+    height = float(params["height"]) if params["height"] else 5 # Max height, before ball leaving screen is 15 on this resolution
     ball_y = ground_y - ball_radius - (height * 50) # meters to pixels
     ball_v = float(params["speed"]) if params["speed"] else 0
     ball_v = ball_v * 50 # m/s to pixels/s
-
-
 
 reset()
 
@@ -107,25 +104,25 @@ while running:
             for key, rect in fields.items():
                 if rect.collidepoint(event.pos):
                     active_field = key
-# ----
+            # -----------------------------------------
             # Cycle material
             if not sim_running:
                 if pygame.Rect(380, ground_y, 30, 28).collidepoint(event.pos):
-                    params["material"] = (params["material"] - 1) % len(MATERIALS)
-                    params["mass"] = MATERIALS[mat_names[params["material"]]]["mass"]
+                    params["material"] = (params["material"] - 1) % len(ball_type)
+                    params["mass"] = ball_type[mat_names[params["material"]]]["mass"]
                     reset()
                 if pygame.Rect(520, ground_y, 30, 28).collidepoint(event.pos):
-                    params["material"] = (params["material"] + 1) % len(MATERIALS)
-                    params["mass"] = MATERIALS[mat_names[params["material"]]]["mass"]
+                    params["material"] = (params["material"] + 1) % len(ball_type)
+                    params["mass"] = ball_type[mat_names[params["material"]]]["mass"]
                     reset()
-                if medium_check.collidepoint(event.pos):
-                    medium_enabled = not medium_enabled
-                if medium_btn_l.collidepoint(event.pos) and medium_enabled:
-                    keys = list(MEDIUMS.keys())
-                    current_medium = keys[(keys.index(current_medium) - 1) % len(keys)]
-                if medium_btn_r.collidepoint(event.pos) and medium_enabled:
-                    keys = list(MEDIUMS.keys())
-                    current_medium = keys[(keys.index(current_medium) + 1) % len(keys)]
+                if resist_check.collidepoint(event.pos):
+                    resist_enabled = not resist_enabled
+                if resist_btn_l.collidepoint(event.pos) and resist_enabled:
+                    keys = list(resistance.keys())
+                    current_resist = keys[(keys.index(current_resist) - 1) % len(keys)]
+                if resist_btn_r.collidepoint(event.pos) and resist_enabled:
+                    keys = list(resistance.keys())
+                    current_resist = keys[(keys.index(current_resist) + 1) % len(keys)]
                 if planet_btn_l.collidepoint(event.pos):
                     idx = planet_names.index(current_planet)
                     current_planet = planet_names[(idx - 1) % len(planet_names)]
@@ -154,7 +151,7 @@ while running:
                 v_ms_snap = ball_v / 50
                 h_m_snap = (ground_y - ball_y - ball_radius) / 50
                 m_snap = float(params["mass"]) if params["mass"] else 1
-                g_snap = PLANETS[current_planet]
+                g_snap = planets[current_planet]
                 ke_snap = 0.5 * m_snap * v_ms_snap ** 2
                 pe_snap = m_snap * g_snap * h_m_snap
                 snapshot = {
@@ -168,8 +165,8 @@ while running:
                 sim_running = False
 
     current_mat = mat_names[params["material"]]
-    ball_radius = int(MATERIALS[current_mat]["radius"] * 50 * 3)
-    r = MATERIALS[current_mat]["radius"]
+    ball_radius = int(ball_type[current_mat]["radius"] * 50 * 3)
+    r = ball_type[current_mat]["radius"]
     ball_area = 3.14159 * (r ** 2)
     # Till here is only a setup. under this starts the main game.
     screen.fill((255, 255, 255))
@@ -194,10 +191,6 @@ while running:
     screen.blit(font.render(">", True, (0, 0, 0)), (530, ground_y + 19))
     screen.blit(font.render(current_mat, True, (0, 0, 0)), (415, ground_y + 19))
 
-    # Start / Reset buttons
-    reset_btn = pygame.Rect(w - 150, ground_y + 15, 100, 28)
-    start_btn = pygame.Rect(w - 260, ground_y + 15, 100, 28)
-
     # Reset button
     pygame.draw.rect(screen, (200, 60, 60), reset_btn)
     screen.blit(font.render("Reset", True, (255, 255, 255)), (reset_btn.x + 12, reset_btn.y + 4))
@@ -207,22 +200,22 @@ while running:
     screen.blit(font.render("Start", True, (255, 255, 255)), (start_btn.x + 12, start_btn.y + 4))
 
     # Checkbox
-    pygame.draw.rect(screen, (255, 255, 255), medium_check)
-    pygame.draw.rect(screen, (100, 100, 100), medium_check, 2)
-    if medium_enabled:
-        pygame.draw.line(screen, (0, 180, 0), (medium_check.x + 2, medium_check.y + 9),
-                    (medium_check.x + 7, medium_check.y + 15), 2)
-        pygame.draw.line(screen, (0, 180, 0), (medium_check.x + 7, medium_check.y + 15),
-                    (medium_check.x + 16, medium_check.y + 3), 2)
+    pygame.draw.rect(screen, (255, 255, 255), resist_check)
+    pygame.draw.rect(screen, (100, 100, 100), resist_check, 2)
+    if resist_enabled:
+        pygame.draw.line(screen, (0, 180, 0), (resist_check.x + 2, resist_check.y + 9),
+                    (resist_check.x + 7, resist_check.y + 15), 2)
+        pygame.draw.line(screen, (0, 180, 0), (resist_check.x + 7, resist_check.y + 15),
+                    (resist_check.x + 16, resist_check.y + 3), 2)
     screen.blit(font.render("resistance", True, (80, 80, 80)), (74, ground_y + 55))
 
-    # Medium selector (only visible when enabled)
-    if medium_enabled:
-        pygame.draw.rect(screen, (180, 180, 180), medium_btn_l)
-        pygame.draw.rect(screen, (180, 180, 180), medium_btn_r)
-        screen.blit(font.render("<", True, (0, 0, 0)), (medium_btn_l.x + 7, medium_btn_l.y + 2))
-        screen.blit(font.render(">", True, (0, 0, 0)), (medium_btn_r.x + 7, medium_btn_r.y + 2))
-        screen.blit(font.render(current_medium, True, (0, 0, 0)), (medium_btn_l.x + 30, medium_btn_l.y + 2))
+    # resist selector (only visible when enabled)
+    if resist_enabled:
+        pygame.draw.rect(screen, (180, 180, 180), resist_btn_l)
+        pygame.draw.rect(screen, (180, 180, 180), resist_btn_r)
+        screen.blit(font.render("<", True, (0, 0, 0)), (resist_btn_l.x + 7, resist_btn_l.y + 2))
+        screen.blit(font.render(">", True, (0, 0, 0)), (resist_btn_r.x + 7, resist_btn_r.y + 2))
+        screen.blit(font.render(current_resist, True, (0, 0, 0)), (resist_btn_l.x + 30, resist_btn_l.y + 2))
 
     # Gravity selector
     screen.blit(font.render("gravity", True, (80, 80, 80)), (700, ground_y + 25))
@@ -234,11 +227,11 @@ while running:
 
     dt = clock.tick(FPS) / 1000.0  # convert ms → seconds
 
-    pygame.draw.circle(screen, MATERIALS[current_mat]["color"], (ball_x, int(ball_y)), ball_radius)
+    pygame.draw.circle(screen, ball_type[current_mat]["color"], (ball_x, int(ball_y)), ball_radius)
 
     # --- Physics ---
     m = float(params["mass"]) if params["mass"] else 1
-    g = PLANETS[current_planet]
+    g = planets[current_planet]
 
     if sim_running and not stopped:
         # a = g (acceleration equals gravity)
@@ -248,15 +241,16 @@ while running:
         # convert position/velocity to real units
         v_ms = ball_v / 50  # pixels/s → m/s
         y_m = ball_y / 50  # pixels → meters
-        g = PLANETS[current_planet]
+        g = planets[current_planet]
 
         # forces
         W = m * g  # weight (N), downward
-        if medium_enabled:
-            rho = MEDIUMS[current_medium]
+        if resist_enabled:
+            rho = resistance[current_resist]
             D = Cd * rho * (v_ms ** 2) * ball_area / 2  # drag (N)
             D = D if ball_v > 0 else -D  # opposes motion
-            a = (W - D) / m  # a = (W - D) / m  in m/s²
+            a = (W - D) / m  # in m/s²
+
         else:
             a = g  # just gravity m/s²
         # update in real units
@@ -269,14 +263,13 @@ while running:
 
         if ball_y + ball_radius >= ground_y:
             ball_y = ground_y - ball_radius
-            e = MATERIALS[current_mat]["e"]
+            e = ball_type[current_mat]["e"]
             ball_v = -ball_v * e
             bounce_count += 1
-            if abs(ball_v) < 50 * 0.1:  # 0.1 m/s threshold, works for any gravity
+            if abs(ball_v) < 50 * 0.5:  # 0.1 m/s threshold, works for any gravity
                 stopped = True
 
-        pygame.draw.circle(screen, MATERIALS[current_mat]["color"], (ball_x, int(ball_y)), ball_radius)
-
+        #pygame.draw.circle(screen, ball_type[current_mat]["color"], (ball_x, int(ball_y)), ball_radius)
     # Energy calculations
     v_ms = ball_v / 50  # pixels/s → m/s
     h_m = (ground_y - ball_y - ball_radius) / 50  # height above ground in meters
